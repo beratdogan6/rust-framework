@@ -192,7 +192,7 @@ async fn an_embedded_dump_loads_into_an_in_memory_database_and_schema_only_skips
 
     let migrate = app.command("migrate --schema-only").await;
     migrate.assert_successful();
-    migrate.assert_error_output_contains("Loading schema dump `");
+    migrate.assert_error_output_contains("Loading schema dump `database/schema/primary-schema.sql`...");
     assert_eq!(recorded(&app).await?, ran(&[(USERS, 1), (INDEX, 1)]));
     assert!(has_table(&app, "users").await?);
     assert!(!has_table(&app, "audits").await?);
@@ -255,7 +255,7 @@ async fn a_failing_dump_fails_migrate() -> laravel::Result<()> {
     app.command("migrate")
         .await
         .assert_failed()
-        .assert_error_output_contains("loading the schema dump `");
+        .assert_error_output_contains("loading the schema dump `database/schema/primary-schema.sql` failed");
     Ok(())
 }
 

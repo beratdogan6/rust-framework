@@ -82,14 +82,18 @@ impl fmt::Debug for SchemaFile {
 }
 
 impl SchemaFile {
-    /// The dump's path relative to `base_path`, for messages.
+    /// The dump's path relative to `base_path` when possible, for messages.
+    /// Uses forward slashes as path separators on Windows.
     #[must_use]
     pub fn display_path(&self, base_path: &Path) -> String {
-        self.path
+        let path = self
+            .path
             .strip_prefix(base_path)
             .unwrap_or(&self.path)
             .display()
-            .to_string()
+            .to_string();
+
+        if cfg!(windows) { path.replace('\\', "/") } else { path }
     }
 
     /// Read the dump at `path`, or `None` when there's no file there.
@@ -546,4 +550,19 @@ fn decode(value: &str) -> String {
     percent_encoding::percent_decode_str(value)
         .decode_utf8_lossy()
         .into_owned()
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn display_path_preserves_backslashes_in_unix_filenames() {
+        let dump = SchemaFile {
+            path: PathBuf::from(r"database/schema/my\dump.sql"),
+            contents: Cow::Borrowed(b""),
+        };
+
+        assert_eq!(dump.display_path(Path::new("")), r"database/schema/my\dump.sql");
+    }
 }
